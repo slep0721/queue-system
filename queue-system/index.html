@@ -3,97 +3,1520 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QueueFlow｜排隊叫號系統</title>
+  <title>海大餐廳排隊系統｜QueueFlow</title>
   <style>
-    :root { --ink:#172033; --muted:#718096; --line:#e8edf4; --blue:#315efb; --blue-soft:#edf2ff; --green:#0f9f72; --orange:#f59e0b; --bg:#f5f7fb; }
-    * { box-sizing:border-box; }
-    body { margin:0; color:var(--ink); background:var(--bg); font-family:Inter, system-ui, -apple-system, "Noto Sans TC", sans-serif; }
-    .app { min-height:100vh; }
-    header { height:76px; display:flex; align-items:center; justify-content:space-between; padding:0 5vw; background:white; border-bottom:1px solid var(--line); }
-    .brand { display:flex; gap:12px; align-items:center; font-weight:800; font-size:20px; }
-    .logo { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; color:white; background:linear-gradient(135deg,#315efb,#7c5cff); }
-    .status { color:var(--green); font-size:14px; font-weight:700; }
-    .status::before { content:""; width:8px; height:8px; display:inline-block; margin-right:7px; border-radius:50%; background:var(--green); }
-    main { width:min(1180px,92%); margin:34px auto 60px; }
-    .intro h1 { margin:0 0 8px; font-size:clamp(28px,4vw,42px); letter-spacing:-1px; }
-    .intro p { margin:0 0 28px; color:var(--muted); }
-    .grid { display:grid; grid-template-columns:340px 1fr; gap:20px; align-items:start; }
-    .card { padding:24px; background:white; border:1px solid var(--line); border-radius:18px; box-shadow:0 8px 24px #17203308; }
-    .card h2 { margin:0 0 5px; font-size:19px; } .sub { color:var(--muted); font-size:14px; margin:0 0 20px; }
-    label { display:block; margin:15px 0 7px; color:#526078; font-size:13px; font-weight:700; }
-    input { width:100%; padding:12px 13px; border:1px solid #d9e0eb; border-radius:9px; outline:0; font-size:15px; } input:focus { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft); }
-    button.primary { width:100%; margin-top:20px; border:0; padding:13px; border-radius:9px; color:white; background:var(--blue); cursor:pointer; font-size:15px; font-weight:800; }
-    button.primary:hover, .action:hover { filter:brightness(.95); transform:translateY(-1px); }
-    .ticket { display:none; margin-top:18px; padding:15px; text-align:center; border:1px dashed #b5c5ff; border-radius:12px; background:var(--blue-soft); }
-    .ticket.show { display:block; } .ticket strong { display:block; color:var(--blue); font-size:28px; margin-top:4px; }
-    .random { width:100%; margin-top:9px; border:1px solid #cfd8eb; padding:11px; border-radius:9px; color:#53627a; background:white; cursor:pointer; font-weight:700; }
-    .random:hover { border-color:var(--blue); color:var(--blue); }
-    .now-card { margin-bottom:20px; padding:25px; color:white; background:linear-gradient(135deg,#2749c7,#6849d8); border-radius:18px; box-shadow:0 12px 25px #315efb25; }
-    .now-card small { opacity:.78; font-weight:700; } .now-card .current { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-top:8px; }
-    .now-card .current-number { font-size:clamp(42px,6vw,66px); line-height:1; font-weight:900; letter-spacing:2px; }
-    .now-card .current-info { text-align:right; } .now-card .current-info b { display:block; font-size:19px; } .now-card .current-info span { opacity:.8; font-size:13px; }
-    .metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px; }
-    .metric { padding:19px; background:white; border:1px solid var(--line); border-radius:15px; } .metric small { color:var(--muted); } .metric b { display:block; margin-top:8px; font-size:30px; }
-    .section-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; } .section-title h2 { margin:0; font-size:19px; }
-    .queue-list { display:flex; flex-direction:column; gap:10px; } .queue-item { display:flex; align-items:center; gap:14px; padding:14px; border:1px solid var(--line); border-radius:12px; }
-    .number { min-width:50px; padding:8px 5px; color:var(--blue); background:var(--blue-soft); border-radius:8px; text-align:center; font-weight:900; } .person { flex:1; } .person b { display:block; } .person span { color:var(--muted); font-size:13px; }
-    .badge { padding:5px 9px; border-radius:99px; color:#9a6500; background:#fff5d9; font-size:12px; font-weight:700; }
-    .actions { display:flex; gap:8px; } .action { border:0; padding:9px 12px; border-radius:8px; color:white; background:var(--blue); cursor:pointer; font-weight:700; } .action.done { background:var(--green); } .action.muted { color:#596579; background:#eef1f5; }
-    .toolbar { display:flex; align-items:center; gap:14px; }
-    .switch-label { display:flex; align-items:center; gap:8px; color:#66738a; font-size:13px; font-weight:700; cursor:pointer; }
-    .switch-label input { position:absolute; opacity:0; width:1px; height:1px; }
-    .switch { width:38px; height:22px; padding:2px; border-radius:99px; background:#cbd5e1; transition:.2s; }
-    .switch::after { content:''; display:block; width:18px; height:18px; border-radius:50%; background:white; box-shadow:0 1px 3px #0003; transition:.2s; }
-    .switch-label input:checked + .switch { background:var(--green); }
-    .switch-label input:checked + .switch::after { transform:translateX(16px); }
-    .empty { padding:30px; color:var(--muted); text-align:center; border:1px dashed #ccd5e2; border-radius:12px; }
-    .metric.clickable { cursor:pointer; transition:.2s; }
-    .metric.clickable:hover { border-color:var(--blue); box-shadow:0 8px 20px #315efb18; transform:translateY(-2px); }
-    .metric.clickable::after { content:'點擊查看服務紀錄 →'; display:block; margin-top:7px; color:var(--blue); font-size:12px; font-weight:700; }
-    .modal { position:fixed; inset:0; z-index:10; display:none; place-items:center; padding:20px; background:#17203366; }
-    .modal.show { display:grid; } .modal-card { width:min(560px,100%); max-height:80vh; overflow:auto; padding:24px; background:white; border-radius:18px; box-shadow:0 20px 60px #17203340; }
-    .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; } .modal-head h2 { margin:0; font-size:20px; }
-    .close { border:0; color:#64748b; background:#eef1f5; border-radius:8px; padding:7px 11px; cursor:pointer; font-size:18px; }
-    @media (max-width:760px) { header { padding:0 4%; } .grid { grid-template-columns:1fr; } .metrics { gap:8px; } .metric { padding:14px 10px; } .metric b { font-size:24px; } .queue-item { flex-wrap:wrap; } .actions { width:100%; } .actions button { flex:1; } }
+    :root {
+      --ink: #172033;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --blue: #2554e8;
+      --blue-soft: #eef3ff;
+      --green: #0f9f72;
+      --green-soft: #e6f8f1;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #b91c1c;
+      --red-soft: #fee2e2;
+      --purple: #6343d3;
+      --purple-soft: #f3efff;
+      --bg: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: Inter, system-ui, -apple-system, "Noto Sans TC", sans-serif;
+    }
+    .app { min-height: 100vh; }
+    header {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5vw;
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      font-weight: 800;
+      font-size: 20px;
+    }
+    .brand small {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: white;
+      font-weight: 900;
+      background: linear-gradient(135deg, #2554e8, #6d4aff);
+    }
+    .status {
+      color: var(--green);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .status::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      display: inline-block;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .status.closed { color: var(--red); }
+    .status.closed::before { background: var(--red); }
+
+    main {
+      width: min(1220px, 92%);
+      margin: 30px auto 64px;
+    }
+    .intro h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 40px);
+      letter-spacing: -0.8px;
+    }
+    .intro p {
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      border: 1px solid #cbd5e1;
+      background: white;
+      color: #475569;
+      padding: 11px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 14px;
+      transition: .15s;
+    }
+    .tab-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+    .tab-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: white;
+      box-shadow: 0 8px 18px #2554e829;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .card {
+      padding: 24px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 8px 24px #17203308;
+    }
+    .card h2 {
+      margin: 0 0 5px;
+      font-size: 19px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 18px;
+      line-height: 1.55;
+    }
+    label {
+      display: block;
+      margin: 14px 0 6px;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid #d5dde9;
+      border-radius: 9px;
+      outline: 0;
+      font-size: 15px;
+    }
+    input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-soft);
+    }
+    button { font-family: inherit; }
+    button.primary {
+      width: 100%;
+      margin-top: 18px;
+      border: 0;
+      padding: 12px 14px;
+      border-radius: 9px;
+      color: white;
+      background: var(--blue);
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    button.primary:hover, .action:hover {
+      filter: brightness(.95);
+      transform: translateY(-1px);
+    }
+    .secondary-btn {
+      width: 100%;
+      margin-top: 9px;
+      border: 1px solid #cfd8eb;
+      padding: 10px 12px;
+      border-radius: 9px;
+      color: #475569;
+      background: white;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .secondary-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .ticket, .feedback {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .ticket.show, .feedback.show { display: block; }
+    .ticket {
+      text-align: center;
+      border: 1px dashed #9fb7ff;
+      background: var(--blue-soft);
+    }
+    .ticket strong {
+      display: block;
+      color: var(--blue);
+      font-size: 26px;
+      margin: 4px 0;
+    }
+    .feedback {
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      color: var(--ink);
+    }
+    .feedback.info {
+      border-color: #bfdbfe;
+      background: var(--blue-soft);
+      color: #1e3a8a;
+    }
+    .feedback.warn {
+      border-color: #fde68a;
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+    .feedback.error {
+      border-color: #fecaca;
+      background: var(--red-soft);
+      color: var(--red);
+    }
+    .feedback.success {
+      border-color: #a7f3d0;
+      background: var(--green-soft);
+      color: #065f46;
+    }
+
+    .now-card {
+      padding: 25px;
+      color: white;
+      background: linear-gradient(135deg, #2144b8, #6343d3);
+      border-radius: 18px;
+      box-shadow: 0 12px 25px #2554e826;
+    }
+    .now-card.teal {
+      background: linear-gradient(135deg, #0d7a5f, #0284c7);
+      box-shadow: 0 12px 25px #0f9f7226;
+    }
+    .now-card small {
+      opacity: 0.82;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .now-card .current {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 10px;
+    }
+    .now-card .current-number {
+      font-size: clamp(36px, 5vw, 56px);
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+    .now-card .current-info { text-align: right; }
+    .now-card .current-info b {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+    .now-card .current-info span {
+      opacity: 0.88;
+      font-size: 14px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .metric {
+      padding: 18px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+    }
+    .metric small {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .metric b {
+      display: block;
+      margin-top: 8px;
+      font-size: 28px;
+    }
+    .metric.clickable {
+      cursor: pointer;
+      transition: .2s;
+    }
+    .metric.clickable:hover {
+      border-color: var(--blue);
+      box-shadow: 0 8px 20px #2554e818;
+      transform: translateY(-2px);
+    }
+    .metric.clickable::after {
+      content: '點擊查看服務紀錄 →';
+      display: block;
+      margin-top: 6px;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .section-title h2, .section-title h3 { margin: 0; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .action {
+      border: 0;
+      padding: 10px 14px;
+      border-radius: 9px;
+      color: white;
+      background: var(--blue);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .action.sm {
+      padding: 7px 11px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+    .action.peek { background: #0284c7; }
+    .action.test { background: var(--green); }
+    .action.warn { background: #d97706; }
+    .action.purple { background: var(--purple); }
+    .action.muted { color: #475569; background: #eef2f7; }
+    .action.danger { color: #b91c1c; background: #fee2e2; }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .queue-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+    }
+    .queue-item.is-first {
+      border-color: #bfd3ff;
+      background: #f9fbff;
+    }
+    .number {
+      min-width: 56px;
+      padding: 8px 6px;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 900;
+      font-size: 14px;
+    }
+    .person { flex: 1; min-width: 0; }
+    .person b { display: block; font-size: 15px; }
+    .person span {
+      color: var(--muted);
+      font-size: 13px;
+      word-break: break-all;
+    }
+    .badge {
+      padding: 5px 10px;
+      border-radius: 99px;
+      color: var(--amber);
+      background: var(--amber-soft);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.next {
+      color: #1d4ed8;
+      background: var(--blue-soft);
+    }
+    .badge.done {
+      color: #065f46;
+      background: var(--green-soft);
+    }
+    .badge.purple {
+      color: #5b21b6;
+      background: var(--purple-soft);
+    }
+    .empty {
+      padding: 24px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+    .log-list {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: #334155;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .concept-box {
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid #dbe4f3;
+      background: #f8fafd;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #334155;
+    }
+    .concept-box h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: var(--ink);
+    }
+    .concept-box ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+    .concept-box code {
+      background: #e9eff8;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 13px;
+      color: #1e3a8a;
+    }
+    table.cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table.cmp-table th, table.cmp-table td {
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      text-align: left;
+    }
+    table.cmp-table th {
+      background: #eef3ff;
+      color: #1e3a8a;
+      font-weight: 800;
+    }
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: #17203366;
+    }
+    .modal.show { display: grid; }
+    .modal-card {
+      width: min(560px, 100%);
+      max-height: 80vh;
+      overflow: auto;
+      padding: 24px;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 20px 60px #17203340;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .modal-head h2 { margin: 0; font-size: 20px; }
+    .close {
+      border: 0;
+      color: #64748b;
+      background: #eef1f5;
+      border-radius: 8px;
+      padding: 7px 11px;
+      cursor: pointer;
+      font-size: 18px;
+    }
+    @media (max-width: 920px) {
+      header { padding: 0 4%; }
+      .grid, .three-col, .two-col, .metrics { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="app">
-    <header><div class="brand"><div class="logo">Q</div> QueueFlow</div><div class="status">系統運作中</div></header>
+    <header>
+      <div class="brand">
+        <div class="logo">海</div>
+        <div>
+          海大餐廳排隊系統
+          <small>NTOU Queue System · 基礎佇列與進階挑戰整合版</small>
+        </div>
+      </div>
+      <div class="status" id="system-status">營業候位中</div>
+    </header>
+
     <main>
-      <div class="intro"><h1>排隊叫號系統</h1><p>讓候位流程更清楚，讓每位客人都能掌握自己的等待進度。</p></div>
-      <div class="grid"><section id="guest"><div class="card">
-        <h2>加入候位隊伍</h2><p class="sub">請留下聯絡資料，取得您的排隊號碼。</p>
-        <form id="join-form"><label for="name">姓名</label><input id="name" required placeholder="例如：王小明"><label for="phone">電話號碼</label><input id="phone" required inputmode="tel" placeholder="例如：0912-345-678"><button class="primary">取得排隊號碼</button><button type="button" class="random" id="random-person">隨機產生客人資料</button></form>
-        <div id="ticket" class="ticket">登記成功！您的號碼是<strong id="ticket-number">A001</strong><small>請留意櫃檯叫號</small></div>
-      </div><div class="card" style="margin-top:20px"><div class="section-title"><h2>目前排隊現況</h2><span class="badge" id="wait-count">0 人候位</span></div><div id="guest-queue" class="queue-list"></div></div></section>
-      <section id="counter"><div class="now-card"><small>櫃檯叫號中</small><div class="current"><div class="current-number" id="now-serving">---</div><div class="current-info"><b id="now-name">尚未叫號</b><span id="now-phone">請從下方名單叫號</span></div></div></div><div class="metrics"><div class="metric"><small>候位人數</small><b id="counter-count">0</b></div><div class="metric"><small>今日已服務</small><b id="served-count">0</b></div></div><div class="card"><div class="section-title"><h2>入隊順序與客人資料</h2><div class="toolbar"><label class="switch-label" title="完成服務後自動從客人資料佇列移除"><input type="checkbox" id="auto-remove" checked><span class="switch"></span>完成後自動移除</label><button class="action muted" id="reset">清除示範資料</button></div></div><div id="counter-queue" class="queue-list"></div></div></section></div>
+      <div class="intro">
+        <h1>海大餐廳排隊叫號系統</h1>
+        <p>包含「基礎版（嚴格 <code>std::queue</code> 先進先出）」以及三題進階挑戰「取消候位（<code>std::list</code>）」、「過號保留（移至第 3 位後）」、「分桌候位（三條 <code>queue</code>）」。</p>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" id="tab-btn-basic" data-tab="basic">基礎版｜嚴格 std::queue（功能 0~5）</button>
+        <button type="button" class="tab-btn" id="tab-btn-list" data-tab="list">進階挑戰 1 &amp; 2｜std::list（取消候位・過號保留）</button>
+        <button type="button" class="tab-btn" id="tab-btn-tables" data-tab="tables">進階挑戰 3｜分桌候位（三條 queue）</button>
+      </div>
+
+      <!-- ==================== 分頁 1：基礎版（嚴格 std::queue） ==================== -->
+      <section class="tab-panel active" id="panel-basic">
+        <div class="grid">
+          <section class="stack" id="guest">
+            <div class="card">
+              <h2>1. 登記候位</h2>
+              <p class="sub">請輸入姓名與聯絡電話（以字串儲存，保留前導 0 與符號）。</p>
+              <form id="join-form" novalidate>
+                <label for="name">姓名</label>
+                <input id="name" placeholder="例如：小明">
+                <label for="phone">電話號碼</label>
+                <input id="phone" inputmode="tel" placeholder="例如：0912-345-678">
+                <button type="submit" class="primary">登記候位（取號）</button>
+                <button type="button" class="secondary-btn" id="random-person">隨機產生客人資料</button>
+              </form>
+              <div id="ticket" class="ticket" aria-live="polite"></div>
+            </div>
+
+            <div class="card">
+              <h2>5. 查順位</h2>
+              <p class="sub">輸入排隊編號，查詢目前前面還有幾組；若不在名單裡會顯示說明。</p>
+              <form id="query-form" novalidate>
+                <label for="query-id">排隊編號（整數）</label>
+                <input id="query-id" placeholder="例如：4">
+                <button type="submit" class="primary">查詢目前順位</button>
+              </form>
+              <div id="query-result" class="feedback" aria-live="polite"></div>
+            </div>
+
+            <div class="card">
+              <div class="section-title">
+                <h2>大廳候位看板</h2>
+                <span class="badge next" id="wait-count">0 組候位</span>
+              </div>
+              <div id="guest-queue" class="queue-list"></div>
+            </div>
+          </section>
+
+          <section class="stack" id="counter">
+            <div class="now-card">
+              <small>櫃檯最新叫號（功能 2：叫下一位）</small>
+              <div class="current">
+                <div class="current-number" id="now-serving">---</div>
+                <div class="current-info">
+                  <b id="now-name">尚未叫號</b>
+                  <span id="now-phone">請使用下方「叫下一位」按鈕叫號</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="metrics">
+              <div class="metric">
+                <small>目前候位組數</small>
+                <b id="counter-count">0</b>
+              </div>
+              <div class="metric clickable" id="served-metric" role="button" tabindex="0">
+                <small>今日已服務</small>
+                <b id="served-count">0</b>
+              </div>
+              <div class="metric">
+                <small>下一張發號編號</small>
+                <b id="next-id">1 號</b>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-title">
+                <h2>櫃檯作業與 4. 候位名單</h2>
+                <div class="actions">
+                  <button type="button" class="action" id="btn-call-next">2. 叫下一位</button>
+                  <button type="button" class="action peek" id="btn-peek-next">3. 看下一位</button>
+                  <button type="button" class="action test" id="btn-run-test">跑題目測試流程</button>
+                  <button type="button" class="action danger" id="btn-close">0. 打烊重置</button>
+                </div>
+              </div>
+              <p class="sub">僅允許從隊伍最前端（順位 1）叫號或查看，保證先進先出順序不被破壞。</p>
+              <div id="counter-feedback" class="feedback" style="margin-top:0; margin-bottom:16px;" aria-live="polite"></div>
+              <div id="counter-queue" class="queue-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="section-title">
+                <h2>操作紀錄</h2>
+                <button type="button" class="action muted" id="btn-clear-log">清除紀錄</button>
+              </div>
+              <ol id="op-log" class="log-list">
+                <li>系統就緒，目前排隊編號從 1 號開始發放。</li>
+              </ol>
+            </div>
+
+            <div class="card">
+              <h2>基礎版設計重點與時間複雜度</h2>
+              <div class="two-col" style="margin-top:12px;">
+                <div class="concept-box">
+                  <h3>為何電話用 string、編號不等於前面組數？</h3>
+                  <ul>
+                    <li><strong>電話用 <code>std::string</code></strong>：保留台灣手機/市話的開頭 <code>0</code>（如 <code>0912345678</code>），並支援 <code>-</code>、<code>+</code> 符號且不會因 32 位元 <code>int</code> 上限而溢位。</li>
+                    <li><strong>排隊編號 ≠ 前面還有幾組</strong>：編號從 1 起單調遞增、永不重複；前面有幾組則會隨叫號 <code>pop()</code> 減少（如 1 號離場後，4 號前面只有 2 組）。</li>
+                  </ul>
+                </div>
+                <div class="concept-box">
+                  <h3>各功能時間複雜度（<i>n</i> 為候位組數）</h3>
+                  <table class="cmp-table">
+                    <tr><th>功能</th><th>複雜度</th><th>原因</th></tr>
+                    <tr><td>1. 登記 / 2. 叫號 / 3. 看下一位</td><td><strong>O(1)</strong></td><td>僅存取隊頭或隊尾</td></tr>
+                    <tr><td>4. 候位名單 / 5. 查順位</td><td><strong>O(n)</strong></td><td>需複製 <code>std::queue</code> 再逐筆 <code>pop()</code></td></tr>
+                    <tr><td>0. 打烊</td><td><strong>O(1)</strong></td><td>結束選單迴圈（釋放剩餘資源 O(n)）</td></tr>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== 分頁 2：進階挑戰 1 & 2（std::list） ==================== -->
+      <section class="tab-panel" id="panel-list">
+        <div class="grid">
+          <section class="stack">
+            <div class="card">
+              <h2>新增候位（std::list::push_back）</h2>
+              <p class="sub">使用雙向鏈結串列維護候位順序，支援從中間刪除與節點重排。</p>
+              <form id="list-join-form" novalidate>
+                <label for="list-name">姓名</label>
+                <input id="list-name" placeholder="例如：小華">
+                <label for="list-phone">電話號碼</label>
+                <input id="list-phone" inputmode="tel" placeholder="例如：0955-123-456">
+                <button type="submit" class="primary">加入 list 隊伍</button>
+                <button type="button" class="secondary-btn" id="btn-list-seed">載入 5 組示範名單（1～5 號）</button>
+              </form>
+              <div id="list-join-feedback" class="feedback" aria-live="polite"></div>
+            </div>
+
+            <div class="card">
+              <h2>挑戰 1｜取消候位（中間移除）</h2>
+              <p class="sub">輸入不想等的客人編號，直接從隊伍中間移除（對應 <code>std::list::erase(it)</code>）。</p>
+              <form id="list-cancel-form" novalidate>
+                <label for="list-cancel-id">要取消的排隊編號</label>
+                <input id="list-cancel-id" placeholder="例如：3">
+                <button type="submit" class="primary" style="background:#dc2626;">從隊伍中間取消</button>
+              </form>
+              <div id="list-cancel-feedback" class="feedback" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <section class="stack">
+            <div class="card">
+              <div class="section-title">
+                <h2>挑戰 2｜過號保留與隊伍管理（std::list）</h2>
+                <div class="actions">
+                  <button type="button" class="action" id="btn-list-call">叫號入場（移除第 1 位）</button>
+                  <button type="button" class="action warn" id="btn-list-defer">過號保留（移至第 3 位之後）</button>
+                  <button type="button" class="action danger" id="btn-list-reset">清空重置</button>
+                </div>
+              </div>
+              <p class="sub">叫號若人不在，點「過號保留」會透過 <code>splice</code> 將第 1 位移到剩下隊伍的第 3 位之後（若後面不足 3 組則排到最後）。也可直接對任一客人點「取消候位」。</p>
+              <div id="list-counter-feedback" class="feedback" style="margin-top:0; margin-bottom:16px;" aria-live="polite"></div>
+              <div id="list-queue" class="queue-list"></div>
+            </div>
+
+            <div class="card">
+              <h2>挑戰 1 &amp; 2 觀念解析與容器比較</h2>
+              <div class="two-col" style="margin-top:12px;">
+                <div class="concept-box">
+                  <h3>挑戰 1：為何 <code>std::queue</code> 做不到？<code>std::list</code> 差在哪？</h3>
+                  <ul>
+                    <li><code>std::queue</code> 是容器配接器，不提供迭代器，只能從頭尾操作，無法從中間移除元素。</li>
+                    <li>改用 <code>std::list</code>（雙向鏈結串列）：找到目標後呼叫 <code>erase(it)</code> 只需 <strong>O(1)</strong> 修改指標，不需搬移其他元素（查找編號為 O(n)）。</li>
+                    <li>查順位與印出名單也不必複製整份容器，額外空間從 O(n) 降為 <strong>O(1)</strong>。</li>
+                    <li>缺點：每個節點需額外指標記憶體，且不支援 <code>[i]</code> 隨機存取（若需隨機索引可用 <code>std::deque</code>，但中間刪除需搬移元素為 O(n)）。</li>
+                  </ul>
+                </div>
+                <div class="concept-box">
+                  <h3>挑戰 2：過號移到第 3 位後，還是「先進先出」嗎？</h3>
+                  <ul>
+                    <li><strong>結論：不是嚴格的先進先出（FIFO）。</strong></li>
+                    <li>嚴格 FIFO 規定先到者必須先離開，元素只能從隊尾進、隊頭出。</li>
+                    <li>過號保留將原本第 1 位的客人重新安插到第 3 位之後（隊伍中間），導致原本第 5 位以後的人在該過號者之後才入場，打破「先到一定先出」的順序。</li>
+                    <li>實務上這屬於<strong>帶重試／延後插隊機制的排隊策略</strong>，在 C++ 中以 <code>std::list::splice()</code> 可在 O(1) 完成節點搬移而不複製資料。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-title">
+                <h2>挑戰 1 &amp; 2 操作紀錄</h2>
+              </div>
+              <ol id="list-op-log" class="log-list">
+                <li>已預載 5 組示範客人，可試試取消「3 號」或將「1 號」過號移到第 3 位之後！</li>
+              </ol>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== 分頁 3：進階挑戰 3（分桌三條 queue） ==================== -->
+      <section class="tab-panel" id="panel-tables">
+        <div class="grid">
+          <section class="stack">
+            <div class="card">
+              <h2>挑戰 3｜依人數登記分流</h2>
+              <p class="sub">系統依人數自動分流至「1～2 人」、「3～4 人」、「5 人以上」三條獨立 <code>std::queue</code>。</p>
+              <form id="table-join-form" novalidate>
+                <label for="table-name">姓名</label>
+                <input id="table-name" placeholder="例如：阿海">
+                <label for="table-phone">電話號碼</label>
+                <input id="table-phone" inputmode="tel" placeholder="例如：0988-111-222">
+                <label for="table-party">用餐人數（正整數）</label>
+                <input id="table-party" placeholder="例如：4">
+                <button type="submit" class="primary">依人數加入對應隊伍</button>
+                <button type="button" class="secondary-btn" id="btn-table-seed-all">情境 A：三條隊伍都填入測試客人</button>
+                <button type="button" class="secondary-btn" id="btn-table-seed-empty4">情境 B：清空 3~4 人隊伍（測 4 人桌補位）</button>
+              </form>
+              <div id="table-join-feedback" class="feedback" aria-live="polite"></div>
+            </div>
+
+            <div class="concept-box">
+              <h3>挑戰 3 問題解答：空出 4 人桌時怎麼叫號？</h3>
+              <ul>
+                <li><strong>優先叫「3～4 人」隊伍的第一位</strong>：座位規格最相符（Best Fit），不浪費 4 人桌容量。</li>
+                <li><strong>若「3～4 人」隊伍是空的</strong>：
+                  <ul>
+                    <li><strong>不可叫「5 人以上」隊伍</strong>（4 人桌坐不下 5 人以上）。</li>
+                    <li><strong>改叫「1～2 人」隊伍的第一位</strong>進行向下補位（向上容納），避免桌子空等浪費；若兩條隊伍皆空才暫時無人可叫。</li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="stack">
+            <div class="now-card teal">
+              <small>分桌帶位結果看板</small>
+              <div class="current">
+                <div class="current-number" id="table-now-id">---</div>
+                <div class="current-info">
+                  <b id="table-now-name">尚未有空桌帶位</b>
+                  <span id="table-now-detail">請點擊下方「空出桌位」按鈕模擬叫號</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-title">
+                <h2>空出桌位叫號模擬</h2>
+                <div class="actions">
+                  <button type="button" class="action peek" id="btn-free-2">空出 2 人桌</button>
+                  <button type="button" class="action" id="btn-free-4">空出 4 人桌（題目核心）</button>
+                  <button type="button" class="action purple" id="btn-free-6">空出 6 人以上大桌</button>
+                  <button type="button" class="action danger" id="btn-table-reset">清空全部</button>
+                </div>
+              </div>
+              <div id="table-counter-feedback" class="feedback" style="margin-top:0; margin-bottom:16px;" aria-live="polite"></div>
+
+              <div class="three-col">
+                <div class="card" style="padding:16px; box-shadow:none;">
+                  <div class="section-title">
+                    <h3>1～2 人隊伍</h3>
+                    <span class="badge next" id="count-small">0 組</span>
+                  </div>
+                  <div id="queue-small" class="queue-list"></div>
+                </div>
+
+                <div class="card" style="padding:16px; box-shadow:none; border-color:#bfd3ff;">
+                  <div class="section-title">
+                    <h3>3～4 人隊伍</h3>
+                    <span class="badge next" id="count-medium">0 組</span>
+                  </div>
+                  <div id="queue-medium" class="queue-list"></div>
+                </div>
+
+                <div class="card" style="padding:16px; box-shadow:none;">
+                  <div class="section-title">
+                    <h3>5 人以上隊伍</h3>
+                    <span class="badge purple" id="count-large">0 組</span>
+                  </div>
+                  <div id="queue-large" class="queue-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-title">
+                <h2>分桌候位操作紀錄</h2>
+              </div>
+              <ol id="table-op-log" class="log-list">
+                <li>已預載三條隊伍測試資料，您可以直接按「空出 4 人桌」或先切換「情境 B」測試空隊補位。</li>
+              </ol>
+            </div>
+          </section>
+        </div>
+      </section>
     </main>
-    <div class="modal" id="served-modal"><div class="modal-card"><div class="modal-head"><h2>今日服務紀錄</h2><button class="close" id="close-modal">×</button></div><div id="served-list" class="queue-list"></div></div></div>
+
+    <div class="modal" id="served-modal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>今日已服務紀錄</h2>
+          <button type="button" class="close" id="close-modal">×</button>
+        </div>
+        <div id="served-list" class="queue-list"></div>
+      </div>
+    </div>
   </div>
+
   <script>
-    const state = { queue: [
-      { id:'A001', name:'陳怡君', phone:'0912-***-321', status:'waiting' },
-      { id:'A002', name:'林志豪', phone:'0988-***-765', status:'waiting' },
-      { id:'A003', name:'張雅婷', phone:'0921-***-888', status:'waiting' }
-    ], serving:null, served:0, servedHistory:[] };
-    const $ = s => document.querySelector(s);
-    function render() {
-      const waiting = state.queue.filter(x => x.status === 'waiting');
-      $('#wait-count').textContent = waiting.length + ' 人候位'; $('#counter-count').textContent = waiting.length; $('#served-count').textContent = state.served; $('#now-serving').textContent = state.serving || '尚未叫號';
-      const serving = state.queue.find(x => x.id === state.serving);
-      $('#now-serving').textContent = serving ? serving.id : '---'; $('#now-name').textContent = serving ? serving.name : '尚未叫號'; $('#now-phone').textContent = serving ? '電話：' + serving.phone : '請從下方名單叫號';
-      const item = (p, counter) => `<div class="queue-item"><div class="number">${p.id}</div><div class="person"><b>${p.name}</b><span>電話：${p.phone}</span></div><span class="badge">${p.status === 'waiting' ? '候位中' : '已完成'}</span>${counter && p.status === 'waiting' ? `<div class="actions"><button class="action" onclick="callNext('${p.id}')">叫號</button><button class="action done" onclick="finish('${p.id}')">完成</button></div>` : ''}</div>`;
-      const html = waiting.length ? waiting.map(p => item(p, false)).join('') : '<div class="empty">目前沒有候位客人</div>';
-      $('#guest-queue').innerHTML = html; $('#counter-queue').innerHTML = state.queue.length ? state.queue.map(p => item(p, true)).join('') : '<div class="empty">尚無登記資料</div>';
+    const $ = (selector) => document.querySelector(selector);
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
-    window.callNext = id => { state.serving = id; render(); };
-    window.finish = id => { const index = state.queue.findIndex(x => x.id === id); if (index !== -1) { const person={...state.queue[index]}; state.servedHistory.unshift(person); state.served++; if (state.serving===id) state.serving=null; if ($('#auto-remove').checked) state.queue.splice(index, 1); else state.queue[index].status='done'; render(); } };
-    function showServed() { $('#served-list').innerHTML = state.servedHistory.length ? state.servedHistory.map(p => `<div class="queue-item"><div class="number">${p.id}</div><div class="person"><b>${p.name}</b><span>電話：${p.phone}</span></div><span class="badge" style="color:#087653;background:#dcf8ed">已完成</span></div>`).join('') : '<div class="empty">今天尚無已完成服務的客人</div>'; $('#served-modal').classList.add('show'); }
-    $('#join-form').addEventListener('submit', e => { e.preventDefault(); const name=$('#name').value.trim(), phone=$('#phone').value.trim(); const id='A'+String(state.queue.length+1).padStart(3,'0'); state.queue.push({id,name,phone:phone.slice(0,4)+'-***-'+phone.slice(-3),status:'waiting'}); $('#ticket-number').textContent=id; $('#ticket').classList.add('show'); e.target.reset(); render(); });
-    $('#random-person').addEventListener('click', () => { const names=['陳冠宇','李欣怡','黃柏翰','吳佩珊','周子軒','許雅雯','趙品睿']; const name=names[Math.floor(Math.random()*names.length)]; const phone='09'+Math.floor(10000000+Math.random()*90000000); $('#name').value=name; $('#phone').value=phone; });
-    $('#reset').addEventListener('click', () => { state.queue=[]; state.serving=null; state.served=0; state.servedHistory=[]; render(); });
-    const servedMetric = document.querySelector('#counter .metrics .metric:nth-child(2)'); servedMetric.classList.add('clickable'); servedMetric.setAttribute('role','button'); servedMetric.addEventListener('click', showServed); servedMetric.addEventListener('keydown', e => { if (e.key==='Enter' || e.key===' ') showServed(); }); $('#close-modal').addEventListener('click', () => $('#served-modal').classList.remove('show')); $('#served-modal').addEventListener('click', e => { if (e.target.id==='served-modal') e.target.classList.remove('show'); }); render();
+
+    function showFeedback(selector, message, tone) {
+      const box = $(selector);
+      box.className = 'feedback show ' + (tone || 'info');
+      box.innerHTML = escapeHtml(message);
+    }
+
+    function hideFeedback(selector) {
+      const box = $(selector);
+      box.className = 'feedback';
+      box.innerHTML = '';
+    }
+
+    // ==================== 分頁切換 ====================
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        $('#panel-' + target).classList.add('active');
+      });
+    });
+
+    // ==================== 基礎版（嚴格 std::queue） ====================
+    const state = {
+      queue: [],
+      nextId: 1,
+      serving: null,
+      servedHistory: [],
+      closed: false,
+      logs: ['系統就緒，目前排隊編號從 1 號開始發放。']
+    };
+
+    function addLog(message) {
+      state.logs.unshift(message);
+      if (state.logs.length > 30) state.logs.pop();
+    }
+
+    function registerCustomer(name, phone) {
+      const cleanName = String(name || '').trim();
+      const cleanPhone = String(phone || '').trim();
+      if (!cleanName || !cleanPhone) {
+        return { ok: false, message: '姓名與電話皆不可為空白！' };
+      }
+      if (state.closed) state.closed = false;
+
+      const assignedId = state.nextId++;
+      const aheadCount = state.queue.length;
+      const customer = { id: assignedId, name: cleanName, phone: cleanPhone };
+      state.queue.push(customer);
+
+      const msg = `您是 ${assignedId} 號，前面還有 ${aheadCount} 組`;
+      addLog(`[登記] ${cleanName}（電話：${cleanPhone}）→ ${msg}`);
+      return { ok: true, customer, aheadCount, message: msg };
+    }
+
+    function callNextCustomer() {
+      if (state.queue.length === 0) {
+        const msg = '目前沒有候位客人，無法叫號！';
+        addLog(`[叫下一位] ${msg}`);
+        return { ok: false, message: msg };
+      }
+      const next = state.queue.shift();
+      state.serving = next;
+      state.servedHistory.unshift(next);
+      const msg = `請 ${next.id} 號客人入場｜姓名：${next.name}｜電話：${next.phone}`;
+      addLog(`[叫下一位] ${msg}`);
+      return { ok: true, customer: next, message: msg };
+    }
+
+    function peekNextCustomer() {
+      if (state.queue.length === 0) {
+        const msg = '目前沒有候位客人！';
+        addLog(`[看下一位] ${msg}`);
+        return { ok: false, message: msg };
+      }
+      const next = state.queue[0];
+      const msg = `下一位候位客人：${next.id} 號｜姓名：${next.name}｜電話：${next.phone}`;
+      addLog(`[看下一位] ${msg}`);
+      return { ok: true, customer: next, message: msg };
+    }
+
+    function queryRankById(rawInput) {
+      const cleaned = String(rawInput || '').trim();
+      if (!/^-?\d+$/.test(cleaned)) {
+        return { ok: false, tone: 'error', message: '輸入錯誤：請輸入有效的整數排隊編號！' };
+      }
+      const targetId = Number.parseInt(cleaned, 10);
+      const snapshot = state.queue.slice();
+      for (let ahead = 0; ahead < snapshot.length; ahead++) {
+        if (snapshot[ahead].id === targetId) {
+          const msg = `${targetId} 號（${snapshot[ahead].name}）前面還有 ${ahead} 組`;
+          addLog(`[查順位] ${msg}`);
+          return { ok: true, found: true, ahead, customer: snapshot[ahead], tone: 'success', message: msg };
+        }
+      }
+      const msg = `${targetId} 號不在候位名單裡`;
+      addLog(`[查順位] ${msg}`);
+      return { ok: true, found: false, tone: 'warn', message: msg };
+    }
+
+    function closeShopReset(announceOnly) {
+      const remaining = state.queue.length;
+      state.queue = [];
+      state.nextId = 1;
+      state.serving = null;
+      state.servedHistory = [];
+      state.closed = Boolean(announceOnly);
+      hideFeedback('#ticket');
+      hideFeedback('#query-result');
+      if (announceOnly) {
+        addLog(`[打烊] 海大餐廳已打烊（重置前剩餘 ${remaining} 組未入場，發號已重設回 1 號）。`);
+      }
+    }
+
+    function renderBasic() {
+      const waitingCount = state.queue.length;
+      $('#wait-count').textContent = `${waitingCount} 組候位`;
+      $('#counter-count').textContent = String(waitingCount);
+      $('#served-count').textContent = String(state.servedHistory.length);
+      $('#next-id').textContent = `${state.nextId} 號`;
+
+      const statusEl = $('#system-status');
+      if (state.closed) {
+        statusEl.textContent = '已打烊（重新登記即可開張）';
+        statusEl.classList.add('closed');
+      } else {
+        statusEl.textContent = '營業候位中';
+        statusEl.classList.remove('closed');
+      }
+
+      if (state.serving) {
+        $('#now-serving').textContent = `${state.serving.id} 號`;
+        $('#now-name').textContent = state.serving.name;
+        $('#now-phone').textContent = `電話：${state.serving.phone}`;
+      } else {
+        $('#now-serving').textContent = '---';
+        $('#now-name').textContent = '尚未叫號';
+        $('#now-phone').textContent = '請使用下方「叫下一位」按鈕叫號';
+      }
+
+      if (waitingCount === 0) {
+        $('#guest-queue').innerHTML = '<div class="empty">目前沒有候位客人</div>';
+        $('#counter-queue').innerHTML = '<div class="empty">目前候位名單為空</div>';
+      } else {
+        $('#guest-queue').innerHTML = state.queue.map((p, idx) => `
+          <div class="queue-item ${idx === 0 ? 'is-first' : ''}">
+            <div class="number">${p.id} 號</div>
+            <div class="person">
+              <b>${escapeHtml(p.name)}</b>
+              <span>順位 ${idx + 1} · 前面還有 ${idx} 組</span>
+            </div>
+            <span class="badge ${idx === 0 ? 'next' : ''}">${idx === 0 ? '下一位' : `前面 ${idx} 組`}</span>
+          </div>
+        `).join('');
+
+        $('#counter-queue').innerHTML = state.queue.map((p, idx) => `
+          <div class="queue-item ${idx === 0 ? 'is-first' : ''}">
+            <div class="number">${p.id} 號</div>
+            <div class="person">
+              <b>${escapeHtml(p.name)}</b>
+              <span>電話：${escapeHtml(p.phone)}</span>
+            </div>
+            <span class="badge ${idx === 0 ? 'next' : ''}">前面 ${idx} 組</span>
+          </div>
+        `).join('');
+      }
+
+      $('#op-log').innerHTML = state.logs.map((entry) => `<li>${escapeHtml(entry)}</li>`).join('');
+    }
+
+    function showServedModal() {
+      $('#served-list').innerHTML = state.servedHistory.length
+        ? state.servedHistory.map((p) => `
+            <div class="queue-item">
+              <div class="number">${p.id} 號</div>
+              <div class="person">
+                <b>${escapeHtml(p.name)}</b>
+                <span>電話：${escapeHtml(p.phone)}</span>
+              </div>
+              <span class="badge done">已叫號</span>
+            </div>
+          `).join('')
+        : '<div class="empty">今天尚無已叫號服務的客人</div>';
+      $('#served-modal').classList.add('show');
+    }
+
+    $('#join-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const res = registerCustomer($('#name').value, $('#phone').value);
+      const ticketEl = $('#ticket');
+      if (!res.ok) {
+        ticketEl.className = 'ticket show';
+        ticketEl.style.background = 'var(--red-soft)';
+        ticketEl.style.borderColor = '#fecaca';
+        ticketEl.innerHTML = `<span style="color:var(--red);font-weight:700">${escapeHtml(res.message)}</span>`;
+        return;
+      }
+      ticketEl.className = 'ticket show';
+      ticketEl.style.background = '';
+      ticketEl.style.borderColor = '';
+      ticketEl.innerHTML = `登記成功！<strong>${res.customer.id} 號</strong><small>您是 ${res.customer.id} 號，前面還有 ${res.aheadCount} 組</small>`;
+      e.target.reset();
+      renderBasic();
+    });
+
+    $('#random-person').addEventListener('click', () => {
+      const names = ['陳冠宇', '李欣怡', '黃柏翰', '吳佩珊', '周子軒', '許雅雯', '趙品睿'];
+      const name = names[Math.floor(Math.random() * names.length)];
+      const phone = '09' + Math.floor(10000000 + Math.random() * 90000000);
+      $('#name').value = name;
+      $('#phone').value = phone;
+    });
+
+    $('#query-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const res = queryRankById($('#query-id').value);
+      showFeedback('#query-result', res.message, res.tone);
+      renderBasic();
+    });
+
+    $('#btn-call-next').addEventListener('click', () => {
+      const res = callNextCustomer();
+      showFeedback('#counter-feedback', res.message, res.ok ? 'success' : 'warn');
+      renderBasic();
+    });
+
+    $('#btn-peek-next').addEventListener('click', () => {
+      const res = peekNextCustomer();
+      showFeedback('#counter-feedback', res.message, res.ok ? 'info' : 'warn');
+      renderBasic();
+    });
+
+    $('#btn-close').addEventListener('click', () => {
+      closeShopReset(true);
+      showFeedback('#counter-feedback', '海大餐廳已打烊！佇列已清空，下次登記將從 1 號重新發號。', 'warn');
+      renderBasic();
+    });
+
+    $('#btn-clear-log').addEventListener('click', () => {
+      state.logs = ['操作紀錄已清除。'];
+      renderBasic();
+    });
+
+    $('#btn-run-test').addEventListener('click', () => {
+      closeShopReset(false);
+      state.logs = [];
+      registerCustomer('小明', '0911111111');
+      registerCustomer('怡君', '0922222222');
+      registerCustomer('志豪', '0933333333');
+      callNextCustomer();
+      const r4 = registerCustomer('雅婷', '0944444444');
+      const q4 = queryRankById('4');
+      callNextCustomer();
+      const q1 = queryRankById('1');
+
+      const listSummary = state.queue.map((c) => `${c.id} 號 ${c.name}`).join('、');
+      addLog(`[候位名單] 目前剩餘：${listSummary}`);
+
+      $('#ticket').className = 'ticket show';
+      $('#ticket').style.background = '';
+      $('#ticket').style.borderColor = '';
+      $('#ticket').innerHTML = `測試流程中雅婷取號結果：<strong>${r4.customer.id} 號</strong><small>${escapeHtml(r4.message)}</small>`;
+
+      showFeedback('#query-result', `查 4 號：${q4.message} ｜ 查 1 號：${q1.message}`, 'info');
+      showFeedback('#counter-feedback', `題目測試序列執行完成！目前候位名單：${listSummary}`, 'success');
+      renderBasic();
+    });
+
+    const servedMetric = $('#served-metric');
+    servedMetric.addEventListener('click', showServedModal);
+    servedMetric.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showServedModal();
+      }
+    });
+    $('#close-modal').addEventListener('click', () => $('#served-modal').classList.remove('show'));
+    $('#served-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'served-modal') $('#served-modal').classList.remove('show');
+    });
+
+    // ==================== 進階挑戰 1 & 2（std::list） ====================
+    const listState = {
+      items: [],
+      nextId: 1,
+      logs: []
+    };
+
+    function addListLog(message) {
+      listState.logs.unshift(message);
+      if (listState.logs.length > 25) listState.logs.pop();
+    }
+
+    function seedListDemo() {
+      listState.items = [
+        { id: 1, name: '小明', phone: '0911111111', deferred: 0 },
+        { id: 2, name: '怡君', phone: '0922222222', deferred: 0 },
+        { id: 3, name: '志豪', phone: '0933333333', deferred: 0 },
+        { id: 4, name: '雅婷', phone: '0944444444', deferred: 0 },
+        { id: 5, name: '冠宇', phone: '0955555555', deferred: 0 }
+      ];
+      listState.nextId = 6;
+      listState.logs = ['已預載 5 組示範客人（1～5 號），可測試「取消 3 號」或「1 號過號移至第 3 位之後」。'];
+    }
+
+    function cancelFromListById(id) {
+      const idx = listState.items.findIndex((c) => c.id === id);
+      if (idx === -1) {
+        return { ok: false, message: `${id} 號不在目前的候位名單裡！` };
+      }
+      const removed = listState.items.splice(idx, 1)[0];
+      const msg = `[取消候位] 已透過 list::erase 從第 ${idx + 1} 順位移除 ${removed.id} 號（${removed.name}）。`;
+      addListLog(msg);
+      return { ok: true, message: msg };
+    }
+
+    function renderListTab() {
+      if (listState.items.length === 0) {
+        $('#list-queue').innerHTML = '<div class="empty">目前 std::list 候位名單為空</div>';
+      } else {
+        $('#list-queue').innerHTML = listState.items.map((p, idx) => `
+          <div class="queue-item ${idx === 0 ? 'is-first' : ''}">
+            <div class="number">${p.id} 號</div>
+            <div class="person">
+              <b>${escapeHtml(p.name)}</b>
+              <span>順位 ${idx + 1}（前面 ${idx} 組）｜電話：${escapeHtml(p.phone)}</span>
+            </div>
+            ${p.deferred > 0 ? `<span class="badge purple">過號保留 ×${p.deferred}</span>` : `<span class="badge ${idx === 0 ? 'next' : ''}">順位 ${idx + 1}</span>`}
+            <button type="button" class="action sm danger" onclick="window.cancelListItem(${p.id})">取消候位</button>
+          </div>
+        `).join('');
+      }
+      $('#list-op-log').innerHTML = listState.logs.map((entry) => `<li>${escapeHtml(entry)}</li>`).join('');
+    }
+
+    window.cancelListItem = (id) => {
+      const res = cancelFromListById(id);
+      showFeedback('#list-counter-feedback', res.message, res.ok ? 'warn' : 'error');
+      renderListTab();
+    };
+
+    $('#list-join-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('#list-name').value.trim();
+      const phone = $('#list-phone').value.trim();
+      if (!name || !phone) {
+        showFeedback('#list-join-feedback', '姓名與電話皆不可為空白！', 'error');
+        return;
+      }
+      const id = listState.nextId++;
+      const ahead = listState.items.length;
+      listState.items.push({ id, name, phone, deferred: 0 });
+      const msg = `登記成功！${id} 號（${name}）已加入尾端，前面有 ${ahead} 組。`;
+      addListLog(`[push_back] ${msg}`);
+      showFeedback('#list-join-feedback', msg, 'success');
+      e.target.reset();
+      renderListTab();
+    });
+
+    $('#btn-list-seed').addEventListener('click', () => {
+      seedListDemo();
+      hideFeedback('#list-join-feedback');
+      hideFeedback('#list-cancel-feedback');
+      showFeedback('#list-counter-feedback', '已載入 1～5 號示範名單！', 'info');
+      renderListTab();
+    });
+
+    $('#list-cancel-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = $('#list-cancel-id').value.trim();
+      if (!/^-?\d+$/.test(raw)) {
+        showFeedback('#list-cancel-feedback', '輸入錯誤：請輸入有效的整數排隊編號！', 'error');
+        return;
+      }
+      const res = cancelFromListById(Number.parseInt(raw, 10));
+      showFeedback('#list-cancel-feedback', res.message, res.ok ? 'success' : 'warn');
+      if (res.ok) $('#list-cancel-id').value = '';
+      renderListTab();
+    });
+
+    $('#btn-list-call').addEventListener('click', () => {
+      if (listState.items.length === 0) {
+        showFeedback('#list-counter-feedback', '目前沒有候位客人，無法叫號！', 'warn');
+        return;
+      }
+      const next = listState.items.shift();
+      const msg = `[叫號入場] ${next.id} 號（${next.name}｜${next.phone}）已入場。`;
+      addListLog(msg);
+      showFeedback('#list-counter-feedback', msg, 'success');
+      renderListTab();
+    });
+
+    $('#btn-list-defer').addEventListener('click', () => {
+      if (listState.items.length === 0) {
+        showFeedback('#list-counter-feedback', '目前沒有候位客人！', 'warn');
+        return;
+      }
+      if (listState.items.length === 1) {
+        const only = listState.items[0];
+        const msg = `[過號保留] ${only.id} 號（${only.name}）過號，但後方無人，維持在順位 1。`;
+        addListLog(msg);
+        showFeedback('#list-counter-feedback', msg, 'warn');
+        renderListTab();
+        return;
+      }
+      const first = listState.items.shift();
+      first.deferred += 1;
+      const insertIndex = Math.min(3, listState.items.length);
+      listState.items.splice(insertIndex, 0, first);
+      const msg = `[過號保留] ${first.id} 號（${first.name}）不在場，已移至剩下隊伍第 ${insertIndex} 位之後（新順位為第 ${insertIndex + 1} 位）！`;
+      addListLog(msg);
+      showFeedback('#list-counter-feedback', msg, 'info');
+      renderListTab();
+    });
+
+    $('#btn-list-reset').addEventListener('click', () => {
+      listState.items = [];
+      listState.nextId = 1;
+      listState.logs = ['名單已清空，下次登記從 1 號開始。'];
+      hideFeedback('#list-join-feedback');
+      hideFeedback('#list-cancel-feedback');
+      showFeedback('#list-counter-feedback', '已清空 list 隊伍。', 'warn');
+      renderListTab();
+    });
+
+    // ==================== 進階挑戰 3（分桌三條 std::queue） ====================
+    const tableState = {
+      qSmall: [],  // 1~2 人
+      qMedium: [], // 3~4 人
+      qLarge: [],  // 5 人以上
+      nextId: 1,
+      lastServed: null,
+      logs: []
+    };
+
+    function addTableLog(message) {
+      tableState.logs.unshift(message);
+      if (tableState.logs.length > 25) tableState.logs.pop();
+    }
+
+    function seedTableScenario(includeMedium) {
+      tableState.qSmall = [
+        { id: 1, name: '小明', phone: '0911111111', party: 2 },
+        { id: 2, name: '怡君', phone: '0922222222', party: 1 }
+      ];
+      tableState.qMedium = includeMedium ? [
+        { id: 3, name: '志豪', phone: '0933333333', party: 4 },
+        { id: 4, name: '雅婷', phone: '0944444444', party: 3 }
+      ] : [];
+      tableState.qLarge = [
+        { id: includeMedium ? 5 : 3, name: '海大聚餐團', phone: '0966666666', party: 6 }
+      ];
+      tableState.nextId = includeMedium ? 6 : 4;
+      tableState.lastServed = null;
+      tableState.logs = [
+        includeMedium
+          ? '情境 A：三條隊伍皆有客人，可直接測試「空出 4 人桌」會優先叫 3 號志豪（3～4 人組）。'
+          : '情境 B：3～4 人隊伍為空（1～2 人與 5 人以上皆有人），測試「空出 4 人桌」會改叫 1 號小明補位，且絕不叫 5 人以上！'
+      ];
+    }
+
+    function renderTableQueue(list, containerId, countId) {
+      $(countId).textContent = `${list.length} 組`;
+      if (list.length === 0) {
+        $(containerId).innerHTML = '<div class="empty">目前無人候位</div>';
+        return;
+      }
+      $(containerId).innerHTML = list.map((p, idx) => `
+        <div class="queue-item ${idx === 0 ? 'is-first' : ''}">
+          <div class="number">${p.id} 號</div>
+          <div class="person">
+            <b>${escapeHtml(p.name)}（${p.party} 人）</b>
+            <span>前面 ${idx} 組｜${escapeHtml(p.phone)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTableTab() {
+      renderTableQueue(tableState.qSmall, '#queue-small', '#count-small');
+      renderTableQueue(tableState.qMedium, '#queue-medium', '#count-medium');
+      renderTableQueue(tableState.qLarge, '#queue-large', '#count-large');
+
+      if (tableState.lastServed) {
+        const s = tableState.lastServed;
+        $('#table-now-id').textContent = `${s.customer.id} 號`;
+        $('#table-now-name').textContent = `${s.customer.name}（${s.customer.party} 人）`;
+        $('#table-now-detail').textContent = `${s.tableLabel}｜來自「${s.fromQueue}」`;
+      } else {
+        $('#table-now-id').textContent = '---';
+        $('#table-now-name').textContent = '尚未有空桌帶位';
+        $('#table-now-detail').textContent = '請點擊下方「空出桌位」按鈕模擬叫號';
+      }
+
+      $('#table-op-log').innerHTML = tableState.logs.map((entry) => `<li>${escapeHtml(entry)}</li>`).join('');
+    }
+
+    $('#table-join-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('#table-name').value.trim();
+      const phone = $('#table-phone').value.trim();
+      const partyRaw = $('#table-party').value.trim();
+      if (!name || !phone) {
+        showFeedback('#table-join-feedback', '姓名與電話皆不可為空白！', 'error');
+        return;
+      }
+      if (!/^\d+$/.test(partyRaw) || Number.parseInt(partyRaw, 10) <= 0) {
+        showFeedback('#table-join-feedback', '用餐人數請輸入大於 0 的整數！', 'error');
+        return;
+      }
+
+      const party = Number.parseInt(partyRaw, 10);
+      const id = tableState.nextId++;
+      const customer = { id, name, phone, party };
+
+      let targetQueue;
+      let label;
+      if (party <= 2) {
+        targetQueue = tableState.qSmall;
+        label = '1～2 人隊伍';
+      } else if (party <= 4) {
+        targetQueue = tableState.qMedium;
+        label = '3～4 人隊伍';
+      } else {
+        targetQueue = tableState.qLarge;
+        label = '5 人以上隊伍';
+      }
+
+      const ahead = targetQueue.length;
+      targetQueue.push(customer);
+      const msg = `您是 ${id} 號（${party} 人），分派至【${label}】，該隊前面還有 ${ahead} 組。`;
+      addTableLog(`[登記分流] ${name} → ${msg}`);
+      showFeedback('#table-join-feedback', msg, 'success');
+      e.target.reset();
+      renderTableTab();
+    });
+
+    $('#btn-table-seed-all').addEventListener('click', () => {
+      seedTableScenario(true);
+      hideFeedback('#table-join-feedback');
+      showFeedback('#table-counter-feedback', '已載入情境 A：三條隊伍皆有候位客人。', 'info');
+      renderTableTab();
+    });
+
+    $('#btn-table-seed-empty4').addEventListener('click', () => {
+      seedTableScenario(false);
+      hideFeedback('#table-join-feedback');
+      showFeedback('#table-counter-feedback', '已載入情境 B：3～4 人隊伍為空，可測試 4 人桌空出來時的補位邏輯！', 'info');
+      renderTableTab();
+    });
+
+    $('#btn-free-2').addEventListener('click', () => {
+      if (tableState.qSmall.length > 0) {
+        const c = tableState.qSmall.shift();
+        tableState.lastServed = { customer: c, tableLabel: '2 人桌', fromQueue: '1～2 人隊伍' };
+        const msg = `[2 人桌] 請 1～2 人隊伍第一位 ${c.id} 號（${c.name}，${c.party} 人）入座。`;
+        addTableLog(msg);
+        showFeedback('#table-counter-feedback', msg, 'success');
+      } else {
+        const msg = '[2 人桌] 1～2 人隊伍目前無人候位（3 人以上坐不下 2 人桌）。';
+        addTableLog(msg);
+        showFeedback('#table-counter-feedback', msg, 'warn');
+      }
+      renderTableTab();
+    });
+
+    $('#btn-free-4').addEventListener('click', () => {
+      if (tableState.qMedium.length > 0) {
+        const c = tableState.qMedium.shift();
+        tableState.lastServed = { customer: c, tableLabel: '4 人桌', fromQueue: '3～4 人隊伍' };
+        const msg = `[4 人桌] 優先叫「3～4 人隊伍」第一位：${c.id} 號（${c.name}，${c.party} 人）入座。`;
+        addTableLog(msg);
+        showFeedback('#table-counter-feedback', msg, 'success');
+      } else if (tableState.qSmall.length > 0) {
+        const c = tableState.qSmall.shift();
+        tableState.lastServed = { customer: c, tableLabel: '4 人桌（補位）', fromQueue: '1～2 人隊伍' };
+        const msg = `[4 人桌補位] 因「3～4 人隊伍」為空，改叫「1～2 人隊伍」第一位 ${c.id} 號（${c.name}，${c.party} 人）入座（5 人以上坐不下故不叫）。`;
+        addTableLog(msg);
+        showFeedback('#table-counter-feedback', msg, 'info');
+      } else {
+        const msg = '[4 人桌] 3～4 人與 1～2 人隊伍皆為空，無法讓 5 人以上組入座 4 人桌。';
+        addTableLog(msg);
+        showFeedback('#table-counter-feedback', msg, 'warn');
+      }
+      renderTableTab();
+    });
+
+    $('#btn-free-6').addEventListener('click', () => {
+      if (tableState.qLarge.length > 0) {
+        const c = tableState.qLarge.shift();
+        tableState.lastServed = { customer: c, tableLabel: '6 人以上大桌', fromQueue: '5 人以上隊伍' };
+        const msg = `[大桌] 優先叫「5 人以上隊伍」第一位：${c.id} 號（${c.name}，${c.party} 人）入座。`;
+        addTableLog(msg);
+        showFeedback('#table-counter-feedback', msg, 'success');
+      } else if (tableState.qMedium.length > 0) {
+        const c = tableState.qMedium.shift();
+        tableState.lastServed = { customer: c, tableLabel: '6 人以上大桌（補位）', fromQueue: '3～4 人隊伍' };
+        const msg = `[大桌補位] 5 人以上隊伍為空，改叫「3～4 人隊伍」第一位 ${c.id} 號（${c.name}，${c.party} 人）入座。`;
+        addTableLog(msg);
+        showFeedback('#table-counter-feedback', msg, 'info');
+      } else if (tableState.qSmall.length > 0) {
+        const c = tableState.qSmall.shift();
+        tableState.lastServed = { customer: c, tableLabel: '6 人以上大桌（補位）', fromQueue: '1～2 人隊伍' };
+        const msg = `[大桌補位] 5 人與 3～4 人隊伍皆為空，改叫「1～2 人隊伍」第一位 ${c.id} 號（${c.name}，${c.party} 人）入座。`;
+        addTableLog(msg);
+        showFeedback('#table-counter-feedback', msg, 'info');
+      } else {
+        const msg = '[大桌] 三條隊伍目前皆無候位客人。';
+        addTableLog(msg);
+        showFeedback('#table-counter-feedback', msg, 'warn');
+      }
+      renderTableTab();
+    });
+
+    $('#btn-table-reset').addEventListener('click', () => {
+      tableState.qSmall = [];
+      tableState.qMedium = [];
+      tableState.qLarge = [];
+      tableState.nextId = 1;
+      tableState.lastServed = null;
+      tableState.logs = ['三條分桌隊伍已清空。'];
+      hideFeedback('#table-join-feedback');
+      showFeedback('#table-counter-feedback', '已清空三條隊伍。', 'warn');
+      renderTableTab();
+    });
+
+    // 初始化三個分頁資料
+    seedListDemo();
+    seedTableScenario(true);
+    renderBasic();
+    renderListTab();
+    renderTableTab();
   </script>
 </body>
 </html>
