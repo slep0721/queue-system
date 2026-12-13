@@ -7,7 +7,12 @@
   <style>
     :root{--bg:#f3f6fc;--card:#fff;--ink:#182238;--muted:#68758d;--line:#dce4f0;--primary:#4f46e5;--soft:#eef0ff;--accent:#0f766e}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}main{width:min(1050px,92%);margin:40px auto}.hero{margin-bottom:22px}.hero h1{margin:0 0 8px;font-size:clamp(28px,5vw,42px)}.hero p{margin:0;color:var(--muted);line-height:1.7}.layout{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 10px 25px #1720330b}h2{font-size:19px;margin:0 0 8px}.hint{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 18px}label{display:block;font-size:13px;font-weight:700;margin:14px 0 7px}textarea,input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit;line-height:1.5;outline:none}textarea{resize:vertical}textarea:focus,input:focus{border-color:var(--primary);box-shadow:0 0 0 3px #4f46e51c}.single-row{display:flex;gap:8px}.single-row input{min-width:0}.single-row button{flex:none;background:var(--primary);color:#fff}button{border:0;border-radius:9px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.primary{width:100%;margin-top:14px;background:var(--primary);color:#fff}.secondary{width:100%;margin-top:10px;background:var(--soft);color:var(--primary)}.danger{width:100%;margin-top:10px;background:#fff0f0;color:#c53030}.message{min-height:24px;margin-top:14px;color:var(--accent);font-size:14px;line-height:1.6}.formula{padding:12px;border-radius:10px;background:#f6f7fb;color:var(--muted);font-size:13px;line-height:1.8}.formula code{color:var(--primary);font-weight:700}.table-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.count{color:var(--muted);font-size:14px}.buckets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bucket{display:grid;grid-template-columns:48px 1fr;align-items:center;gap:12px;min-height:68px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fcfdff}.index{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#edf0ff;color:var(--primary);font-weight:800}.chain{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}.empty{color:#a0aabc;font-size:13px}.value{display:inline-grid;place-items:center;min-width:38px;height:36px;padding:0 10px;border-radius:18px;background:var(--primary);color:#fff;font-weight:750}.arrow{color:#95a0b3;font-weight:700}.bucket.highlight{border-color:#a5b4fc;background:#f6f7ff;animation:flash .75s ease-out}@keyframes flash{from{box-shadow:0 0 0 4px #4f46e544}to{box-shadow:0 0 0 0 #4f46e500}}.footer{margin-top:15px;color:var(--muted);font-size:13px;line-height:1.7}
-    @media(max-width:760px){main{margin:25px auto}.layout{grid-template-columns:1fr}.buckets{grid-template-columns:1fr}}
+    .value.found{background:#0f766e;box-shadow:0 0 0 4px #0f766e33}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}.stat{padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#f9faff}.stat span{display:block;font-size:12px;color:var(--muted)}.stat b{display:block;margin-top:3px;font-size:19px;color:var(--primary)}
+    .search-box{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.search-result{min-height:20px;margin-top:10px;font-size:13px;line-height:1.6;color:var(--accent);font-weight:700}
+    .notes{margin-top:20px}.notes h2{margin:0 0 8px}.note-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}.note-box{padding:16px;border:1px solid var(--line);border-radius:14px;background:#fafbff;font-size:14px;line-height:1.75;color:#334155}.note-box h3{margin:0 0 8px;font-size:16px;color:var(--ink)}.note-box ul{margin:6px 0 0;padding-left:20px}.note-box code{background:#eef0ff;padding:1px 6px;border-radius:5px;color:var(--primary);font-family:ui-monospace,Consolas,monospace;font-size:13px}
+    .cmp-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.cmp-table th,.cmp-table td{padding:9px 10px;border:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.6}.cmp-table th{background:#eef0ff;color:#312e81;font-weight:800}.tag-good{display:inline-block;padding:2px 8px;border-radius:99px;background:#e6f8f1;color:#065f46;font-weight:700;font-size:12px}.tag-warn{display:inline-block;padding:2px 8px;border-radius:99px;background:#fef3c7;color:#9a5b00;font-weight:700;font-size:12px}
+    @media(max-width:760px){main{margin:25px auto}.layout,.note-grid{grid-template-columns:1fr}.buckets{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
 </head>
 <body>
@@ -37,13 +42,70 @@
         <button class="danger" id="clear" type="button">清空雜湊表</button>
         <div class="message" id="message" role="status" aria-live="polite"></div>
         <div class="formula">雜湊函數<br><code>h(數值) = ((數值 % 13) + 13) % 13</code><br>負數也會對應到 0～12 的桶位。</div>
+        <form id="search-form" class="search-box">
+          <label for="search-number" style="margin-top:0">搜尋驗證（測試 O(1 + α) 查找）</label>
+          <div class="single-row">
+            <input id="search-number" type="number" step="1" placeholder="輸入要找的整數" inputmode="numeric">
+            <button type="submit">搜尋</button>
+          </div>
+          <div class="search-result" id="search-result" aria-live="polite"></div>
+        </form>
       </section>
       <section class="card" aria-labelledby="table-title">
         <div class="table-head"><h2 id="table-title">桶位與鏈結</h2><span class="count" id="count">共 0 個數值</span></div>
+        <div class="stats">
+          <div class="stat"><span>已使用桶位</span><b id="stat-used">0 / 13</b></div>
+          <div class="stat"><span>負載因子 α</span><b id="stat-load">0.00</b></div>
+          <div class="stat"><span>發生碰撞次數</span><b id="stat-collisions">0</b></div>
+          <div class="stat"><span>最長鏈結長度</span><b id="stat-max-chain">0</b></div>
+        </div>
         <div class="buckets" id="buckets" aria-label="雜湊表桶位"></div>
         <p class="footer">每個桶位代表一個餘數；箭頭表示鏈結順序。相同餘數的數值會接在同一條鏈上。</p>
       </section>
     </div>
+
+    <section class="card notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">完整原理說明、複雜度比較與實作心得</h2>
+      <p class="hint" style="margin-bottom:0">說明雜湊函數設計、負載因子與碰撞機制、鏈結法 vs 開放定址法比較，以及實測觀察心得。</p>
+      <div class="note-grid">
+        <div class="note-box">
+          <h3>1. 雜湊函數、負數修正與質數桶數（m = 13）</h3>
+          <ul>
+            <li><strong>為何寫成 <code>((x % 13) + 13) % 13</code></strong>：程式語言中的 <code>%</code> 是餘數而非數學模運算，負數取 <code>% 13</code> 會得到 <code>-12 ~ 0</code>（例如 <code>-8 % 13 = -8</code>），不能直接當陣列索引；再加 <code>13</code> 後取 <code>% 13</code>，即可把負數正確映射到 <code>0 ~ 12</code>（<code>-8 → 5</code>）。</li>
+            <li><strong>為何選擇質數 <code>13</code> 作為桶數</strong>：若輸入資料帶有固定間隔（如全為偶數或 5、10 的倍數），質數與多數間隔互質，能減少鍵值集中到特定桶位的機率；但若刻意輸入相差 <code>13</code> 的倍數（例如範例中的 <code>18, 31, 44</code>），仍會發生連續碰撞，方便觀察鏈結法如何串接衝突元素。</li>
+          </ul>
+        </div>
+        <div class="note-box">
+          <h3>2. 時間與空間複雜度（<i>n</i> 筆資料、<i>m</i> = 13 個桶位、<i>α = n / m</i>）</h3>
+          <table class="cmp-table">
+            <tr><th>操作</th><th>平均情況（均勻雜湊）</th><th>最壞情況（全部碰撞）</th></tr>
+            <tr><td>插入（Insert）</td><td><code>O(1)</code>（直接尾插或頭插）</td><td><code>O(n)</code>（若檢查重複須走訪整條鏈）</td></tr>
+            <tr><td>搜尋（Search）</td><td><code>O(1 + α)</code></td><td><code>O(n)</code>（所有資料集中在同一桶）</td></tr>
+            <tr><td>刪除（Delete）</td><td><code>O(1 + α)</code></td><td><code>O(n)</code></td></tr>
+            <tr><td>空間複雜度</td><td colspan="2"><code>O(n + m)</code>（儲存 <i>m</i> 個桶位與 <i>n</i> 個節點）</td></tr>
+          </table>
+          <p style="margin:8px 0 0">當資料成長時，只要適時擴容並重新雜湊（Rehash）讓負載因子 <code>α</code> 保持在常數範圍（如 <code>α ≤ 1</code>），平均操作即可維持均攤 <code>O(1)</code>。</p>
+        </div>
+        <div class="note-box">
+          <h3>3. 碰撞處理比較：鏈結法 vs 開放定址法</h3>
+          <table class="cmp-table">
+            <tr><th>比較項目</th><th>鏈結法（Separate Chaining）</th><th>開放定址法（Open Addressing）</th></tr>
+            <tr><td>碰撞處理</td><td>同一桶位以鏈結串列／動態陣列串接</td><td>線性／二次探測或雙重雜湊找下一空槽</td></tr>
+            <tr><td>負載因子上限</td><td><span class="tag-good">允許 α &gt; 1</span>（如本題 15/13 ≈ 1.15）</td><td><span class="tag-warn">必須 α &lt; 1</span>（表滿即無法插入）</td></tr>
+            <tr><td>刪除難度</td><td>直接從鏈結移除即可</td><td>須設 Tombstone 標記避免截斷探測鏈</td></tr>
+            <tr><td>記憶體特性</td><td>需額外指標／串列空間</td><td>全在連續陣列，Cache Locality 較佳</td></tr>
+          </table>
+        </div>
+        <div class="note-box">
+          <h3>4. 實作與實驗心得</h3>
+          <ul>
+            <li><strong>鴿籠原理與必發生的碰撞</strong>：本頁面要求 <code>13</code> 個桶位至少放入 <code>15</code> 個整數，依鴿籠原理至少一定會有桶位出現碰撞（負載因子 <code>α ≥ 1.15</code>）；實務上像 C++ <code>std::unordered_map</code> 會在 <code>α &gt; 1.0</code> 時觸發 Rehash 擴容，才能避免單條鏈過長。</li>
+            <li><strong>範例資料的極端對照</strong>：按下「演示」時，<code>18, 5, 31, 44, -8</code> 都對應到桶位 <code>5</code>，<code>7, 20</code> 對應到桶位 <code>7</code>，而 <code>26, 39, 52, 65, 78, 91, 104, 117</code> 全都對應到桶位 <code>0</code>（最長鏈長達 <code>8</code>），很直觀地驗證了「最壞情況單一鏈結會退化成 <code>O(n)</code> 線性搜尋」，可直接在左側「搜尋驗證」輸入 <code>117</code> 或 <code>-8</code> 觀察比較次數。</li>
+            <li><strong>操作體驗修正</strong>：檢查原版程式碼時發現，逐個輸入數值的表單原本只更新文字預覽，沒有同步回下方的輸入框，容易讓使用者點「建立雜湊表」時被提示未滿 15 筆；這次修正為兩邊同步，並補上即時負載因子、碰撞統計與搜尋高亮功能。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
   </main>
   <script>
     const SIZE = 13;
@@ -52,20 +114,30 @@
     const bucketIndex = value => ((value % SIZE) + SIZE) % SIZE;
     let demoTimer = null;
     let enteredValues = [];
+    let foundMatch = null;
 
     function render(highlight = -1) {
       $('buckets').innerHTML = table.map((chain, index) => `
         <div class="bucket ${index === highlight ? 'highlight' : ''}" id="bucket-${index}">
           <div class="index">${index}</div>
           <div class="chain" aria-label="桶位 ${index} 的鏈結">
-            ${chain.length ? chain.map((value, i) => `${i ? '<span class="arrow" aria-hidden="true">→</span>' : ''}<span class="value">${value}</span>`).join('') : '<span class="empty">空</span>'}
+            ${chain.length ? chain.map((value, i) => `${i ? '<span class="arrow" aria-hidden="true">→</span>' : ''}<span class="value ${foundMatch && foundMatch.bucket === index && foundMatch.pos === i ? 'found' : ''}">${value}</span>`).join('') : '<span class="empty">空</span>'}
           </div>
         </div>`).join('');
       const total = table.reduce((sum, chain) => sum + chain.length, 0);
+      const usedBuckets = table.filter(chain => chain.length > 0).length;
+      const collisions = table.reduce((sum, chain) => sum + Math.max(0, chain.length - 1), 0);
+      const maxChain = table.reduce((max, chain) => Math.max(max, chain.length), 0);
+
       $('count').textContent = `共 ${total} 個數值`;
+      $('stat-used').textContent = `${usedBuckets} / ${SIZE}`;
+      $('stat-load').textContent = (total / SIZE).toFixed(2);
+      $('stat-collisions').textContent = String(collisions);
+      $('stat-max-chain').textContent = String(maxChain);
     }
 
     function clearTable() {
+      foundMatch = null;
       table.forEach(chain => chain.splice(0));
       render();
     }
@@ -85,6 +157,7 @@
       }
       enteredValues.push(value);
       renderEnteredValues();
+      $('numbers').value = enteredValues.join(', ');
       $('single-form').reset();
       $('single-number').focus();
       $('message').textContent = enteredValues.length < 15
@@ -107,6 +180,7 @@
       }
       enteredValues = values;
       renderEnteredValues();
+      $('search-result').textContent = '';
       clearTable();
       values.forEach(value => table[bucketIndex(value)].push(value));
       render();
@@ -115,6 +189,7 @@
 
     $('demo').addEventListener('click', () => {
       if (demoTimer) clearInterval(demoTimer);
+      $('search-result').textContent = '';
       clearTable();
       const values = [18, 5, 31, 44, 7, 20, -8, 26, 39, 52, 65, 78, 91, 104, 117];
       $('numbers').value = values.join(', ');
@@ -146,9 +221,41 @@
       if (demoTimer) { clearInterval(demoTimer); demoTimer = null; $('demo').disabled = false; }
       enteredValues = [];
       renderEnteredValues();
+      $('numbers').value = '';
+      $('search-result').textContent = '';
       clearTable();
       $('message').textContent = '雜湊表已清空。';
       $('numbers').focus();
+    });
+
+    $('search-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const raw = $('search-number').value;
+      const target = Number(raw);
+      if (raw === '' || !Number.isSafeInteger(target)) {
+        $('search-result').textContent = '請輸入安全範圍內的整數進行搜尋。';
+        return;
+      }
+      const idx = bucketIndex(target);
+      const chain = table[idx];
+      let comparisons = 0;
+      let pos = -1;
+      for (let i = 0; i < chain.length; i += 1) {
+        comparisons += 1;
+        if (chain[i] === target) {
+          pos = i;
+          break;
+        }
+      }
+      if (pos !== -1) {
+        foundMatch = { bucket: idx, pos };
+        render(idx);
+        $('search-result').textContent = `找到 ${target}！h(${target}) = ${idx}，位於桶位 ${idx} 第 ${pos + 1} 個節點（共比較 ${comparisons} 次）。`;
+      } else {
+        foundMatch = null;
+        render(idx);
+        $('search-result').textContent = `未找到 ${target}：h(${target}) = ${idx}，已檢查桶位 ${idx}（共比較 ${comparisons} 次）。`;
+      }
     });
 
     render();
