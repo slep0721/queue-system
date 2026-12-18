@@ -572,7 +572,7 @@
           <section class="stack" id="guest">
             <div class="card">
               <h2>1. 登記候位</h2>
-              <p class="sub">請輸入姓名與聯絡電話（以字串儲存，保留前導 0 與符號）。</p>
+              <p class="sub">請輸入姓名與聯絡電話（以字串儲存並檢查 0 開頭 9～10 碼數字，保留前導 0 與符號）。</p>
               <form id="join-form" novalidate>
                 <label for="name">姓名</label>
                 <input id="name" placeholder="例如：小明">
@@ -670,11 +670,25 @@
                   <h3>各功能時間複雜度（<i>n</i> 為候位組數）</h3>
                   <table class="cmp-table">
                     <tr><th>功能</th><th>複雜度</th><th>原因</th></tr>
-                    <tr><td>1. 登記 / 2. 叫號 / 3. 看下一位</td><td><strong>O(1)</strong></td><td>僅存取隊頭或隊尾</td></tr>
+                    <tr><td>1. 登記 / 2. 叫號 / 3. 看下一位</td><td><strong>O(1)</strong></td><td>僅存取隊頭或隊尾（C++ <code>std::queue</code> 為 O(1)；本網頁改以隊首索引 <code>head++</code> 實作，達均攤 O(1)）</td></tr>
                     <tr><td>4. 候位名單 / 5. 查順位</td><td><strong>O(n)</strong></td><td>需複製 <code>std::queue</code> 再逐筆 <code>pop()</code></td></tr>
                     <tr><td>0. 打烊</td><td><strong>O(1)</strong></td><td>結束選單迴圈（釋放剩餘資源 O(n)）</td></tr>
                   </table>
+                  <p style="margin:10px 0 0;font-size:13px;color:var(--muted);">註：若在 JavaScript 中直接用陣列 <code>Array.prototype.shift()</code> 叫號，每次都會把後方元素全部往前搬移，實際為 <strong>O(n)</strong>；為與 C++ <code>std::queue::pop()</code> 的 O(1) 一致，本頁改以 <code>head</code> 隊首指標遞增，並在隊空或閒置過半時整理陣列（均攤 O(1)）。</p>
                 </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>實作與除錯心得</h2>
+              <div class="concept-box" style="margin-top:12px;">
+                <ul>
+                  <li><strong>修正第一版號碼重複與跳號問題</strong>：第一版原本用「目前候位人數 + 1」發號碼，而且每一列都能直接叫號；實際操作時只要前面有人先離場，新登記的客人就會拿到重複編號，也違背先進先出。改成獨立遞增的 <code>nextId</code> 並限制只能從隊首呼叫「叫下一位」後，再跑課程測試序列，1 號小明離場後登記雅婷會拿到 4 號且顯示「前面還有 2 組」，徹底分清「排隊編號」與「目前順位」。</li>
+                  <li><strong>補上電話格式檢查與 HTML 跳脫</strong>：先前電話只擋空白，測試時輸入 <code>abc</code> 也能送出；這次比照第 19 關規則補上 <code>0</code> 開頭 9～10 位數字檢查（允許輸入 <code>-</code> 或空白分隔，仍以字串保存避免前導 0 遺失），並將所有姓名與電話先跳脫再渲染，避免輸入 <code>&lt;img onerror&gt;</code> 被當成 HTML 執行。</li>
+                  <li><strong>看懂 JS <code>shift()</code> 與 C++ <code>std::queue</code> 的實作差異</strong>：原本複雜度表寫叫號 O(1) 是對照 C++ <code>std::queue</code>，但網頁版若直接用 <code>shift()</code> 其實是 O(n)。改用隊首索引 <code>head++</code> 後，不只叫號與看下一位真正維持均攤 O(1)，也更理解底層容器實作對複雜度的實際影響。</li>
+                  <li><strong>進階挑戰帶出容器取捨</strong>：做挑戰 1（取消中間候位）與挑戰 2（過號移到第 3 位後）時，因為 <code>std::queue</code> 只開放頭尾介面、無法操作中間節點，必須改用 <code>std::list</code>；而挑戰 3 分桌候位則用三條獨立佇列加上 4 人桌向下補位（先叫 3～4 人、為空才叫 1～2 人、絕不叫 5 人以上），清楚看出不同資料結構各自的適用場景。</li>
+                </ul>
+                <p style="margin:10px 0 0;font-size:12px;color:var(--muted);">協作說明：本頁面的介面樣式與部分前端結構有參考 AI 協助生成；排隊邏輯規則、C++ 對應實作、測試序列驗證、除錯修正（<code>nextId</code>、<code>head++</code> 佇列、電話驗證、XSS 跳脫）與觀念心得皆經親自理解、測試並修改確認。</p>
               </div>
             </div>
           </section>
@@ -896,6 +910,56 @@
       box.innerHTML = '';
     }
 
+    function validatePhone(raw) {
+      const clean = String(raw || '').trim();
+      if (!clean) {
+        return { ok: false, message: '姓名與電話皆不可為空白！' };
+      }
+      const digitsOnly = clean.replace(/[\s-]/g, '');
+      if (!/^0\d{8,9}$/.test(digitsOnly)) {
+        return { ok: false, message: '電話格式錯誤：請輸入 0 開頭的 9～10 位數字（例如 0912-345-678 或 02-24622192）！' };
+      }
+      return { ok: true, value: clean };
+    }
+
+    // 以隊首索引 head++ 實作均攤 O(1) 的佇列（避免 JS Array.shift() 造成 O(n) 搬移）
+    function createHeadQueue(initialItems) {
+      return {
+        items: Array.isArray(initialItems) ? initialItems.slice() : [],
+        head: 0,
+        size() {
+          return this.items.length - this.head;
+        },
+        enqueue(item) {
+          this.items.push(item);
+        },
+        dequeue() {
+          if (this.size() === 0) return null;
+          const item = this.items[this.head];
+          this.items[this.head] = undefined;
+          this.head += 1;
+          if (this.head === this.items.length) {
+            this.items = [];
+            this.head = 0;
+          } else if (this.head >= 64 && this.head * 2 >= this.items.length) {
+            this.items = this.items.slice(this.head);
+            this.head = 0;
+          }
+          return item;
+        },
+        peek() {
+          return this.size() === 0 ? null : this.items[this.head];
+        },
+        toArray() {
+          return this.items.slice(this.head);
+        },
+        clear() {
+          this.items = [];
+          this.head = 0;
+        }
+      };
+    }
+
     // ==================== 分頁切換 ====================
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -907,15 +971,34 @@
       });
     });
 
-    // ==================== 基礎版（嚴格 std::queue） ====================
+    // ==================== 基礎版（嚴格 std::queue，以 head++ 達均攤 O(1)） ====================
     const state = {
       queue: [],
+      head: 0,
       nextId: 1,
       serving: null,
       servedHistory: [],
       closed: false,
       logs: ['系統就緒，目前排隊編號從 1 號開始發放。']
     };
+
+    function getWaitingCount() {
+      return state.queue.length - state.head;
+    }
+
+    function getActiveQueue() {
+      return state.queue.slice(state.head);
+    }
+
+    function compactBasicQueueIfNeeded() {
+      if (state.head === state.queue.length) {
+        state.queue = [];
+        state.head = 0;
+      } else if (state.head >= 64 && state.head * 2 >= state.queue.length) {
+        state.queue = state.queue.slice(state.head);
+        state.head = 0;
+      }
+    }
 
     function addLog(message) {
       state.logs.unshift(message);
@@ -924,14 +1007,18 @@
 
     function registerCustomer(name, phone) {
       const cleanName = String(name || '').trim();
-      const cleanPhone = String(phone || '').trim();
-      if (!cleanName || !cleanPhone) {
+      const phoneCheck = validatePhone(phone);
+      if (!cleanName) {
         return { ok: false, message: '姓名與電話皆不可為空白！' };
       }
+      if (!phoneCheck.ok) {
+        return { ok: false, message: phoneCheck.message };
+      }
+      const cleanPhone = phoneCheck.value;
       if (state.closed) state.closed = false;
 
       const assignedId = state.nextId++;
-      const aheadCount = state.queue.length;
+      const aheadCount = getWaitingCount();
       const customer = { id: assignedId, name: cleanName, phone: cleanPhone };
       state.queue.push(customer);
 
@@ -941,12 +1028,15 @@
     }
 
     function callNextCustomer() {
-      if (state.queue.length === 0) {
+      if (getWaitingCount() === 0) {
         const msg = '目前沒有候位客人，無法叫號！';
         addLog(`[叫下一位] ${msg}`);
         return { ok: false, message: msg };
       }
-      const next = state.queue.shift();
+      const next = state.queue[state.head];
+      state.queue[state.head] = undefined;
+      state.head += 1;
+      compactBasicQueueIfNeeded();
       state.serving = next;
       state.servedHistory.unshift(next);
       const msg = `請 ${next.id} 號客人入場｜姓名：${next.name}｜電話：${next.phone}`;
@@ -955,12 +1045,12 @@
     }
 
     function peekNextCustomer() {
-      if (state.queue.length === 0) {
+      if (getWaitingCount() === 0) {
         const msg = '目前沒有候位客人！';
         addLog(`[看下一位] ${msg}`);
         return { ok: false, message: msg };
       }
-      const next = state.queue[0];
+      const next = state.queue[state.head];
       const msg = `下一位候位客人：${next.id} 號｜姓名：${next.name}｜電話：${next.phone}`;
       addLog(`[看下一位] ${msg}`);
       return { ok: true, customer: next, message: msg };
@@ -972,7 +1062,7 @@
         return { ok: false, tone: 'error', message: '輸入錯誤：請輸入有效的整數排隊編號！' };
       }
       const targetId = Number.parseInt(cleaned, 10);
-      const snapshot = state.queue.slice();
+      const snapshot = getActiveQueue();
       for (let ahead = 0; ahead < snapshot.length; ahead++) {
         if (snapshot[ahead].id === targetId) {
           const msg = `${targetId} 號（${snapshot[ahead].name}）前面還有 ${ahead} 組`;
@@ -986,8 +1076,9 @@
     }
 
     function closeShopReset(announceOnly) {
-      const remaining = state.queue.length;
+      const remaining = getWaitingCount();
       state.queue = [];
+      state.head = 0;
       state.nextId = 1;
       state.serving = null;
       state.servedHistory = [];
@@ -1000,7 +1091,8 @@
     }
 
     function renderBasic() {
-      const waitingCount = state.queue.length;
+      const activeQueue = getActiveQueue();
+      const waitingCount = activeQueue.length;
       $('#wait-count').textContent = `${waitingCount} 組候位`;
       $('#counter-count').textContent = String(waitingCount);
       $('#served-count').textContent = String(state.servedHistory.length);
@@ -1029,7 +1121,7 @@
         $('#guest-queue').innerHTML = '<div class="empty">目前沒有候位客人</div>';
         $('#counter-queue').innerHTML = '<div class="empty">目前候位名單為空</div>';
       } else {
-        $('#guest-queue').innerHTML = state.queue.map((p, idx) => `
+        $('#guest-queue').innerHTML = activeQueue.map((p, idx) => `
           <div class="queue-item ${idx === 0 ? 'is-first' : ''}">
             <div class="number">${p.id} 號</div>
             <div class="person">
@@ -1040,7 +1132,7 @@
           </div>
         `).join('');
 
-        $('#counter-queue').innerHTML = state.queue.map((p, idx) => `
+        $('#counter-queue').innerHTML = activeQueue.map((p, idx) => `
           <div class="queue-item ${idx === 0 ? 'is-first' : ''}">
             <div class="number">${p.id} 號</div>
             <div class="person">
@@ -1140,7 +1232,7 @@
       callNextCustomer();
       const q1 = queryRankById('1');
 
-      const listSummary = state.queue.map((c) => `${c.id} 號 ${c.name}`).join('、');
+      const listSummary = getActiveQueue().map((c) => `${c.id} 號 ${c.name}`).join('、');
       addLog(`[候位名單] 目前剩餘：${listSummary}`);
 
       $('#ticket').className = 'ticket show';
@@ -1229,11 +1321,16 @@
     $('#list-join-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = $('#list-name').value.trim();
-      const phone = $('#list-phone').value.trim();
-      if (!name || !phone) {
+      const phoneCheck = validatePhone($('#list-phone').value);
+      if (!name) {
         showFeedback('#list-join-feedback', '姓名與電話皆不可為空白！', 'error');
         return;
       }
+      if (!phoneCheck.ok) {
+        showFeedback('#list-join-feedback', phoneCheck.message, 'error');
+        return;
+      }
+      const phone = phoneCheck.value;
       const id = listState.nextId++;
       const ahead = listState.items.length;
       listState.items.push({ id, name, phone, deferred: 0 });
@@ -1310,11 +1407,11 @@
       renderListTab();
     });
 
-    // ==================== 進階挑戰 3（分桌三條 std::queue） ====================
+    // ==================== 進階挑戰 3（分桌三條 std::queue，以 head++ 達均攤 O(1)） ====================
     const tableState = {
-      qSmall: [],  // 1~2 人
-      qMedium: [], // 3~4 人
-      qLarge: [],  // 5 人以上
+      qSmall: createHeadQueue(),  // 1~2 人
+      qMedium: createHeadQueue(), // 3~4 人
+      qLarge: createHeadQueue(),  // 5 人以上
       nextId: 1,
       lastServed: null,
       logs: []
@@ -1326,17 +1423,17 @@
     }
 
     function seedTableScenario(includeMedium) {
-      tableState.qSmall = [
+      tableState.qSmall = createHeadQueue([
         { id: 1, name: '小明', phone: '0911111111', party: 2 },
         { id: 2, name: '怡君', phone: '0922222222', party: 1 }
-      ];
-      tableState.qMedium = includeMedium ? [
+      ]);
+      tableState.qMedium = createHeadQueue(includeMedium ? [
         { id: 3, name: '志豪', phone: '0933333333', party: 4 },
         { id: 4, name: '雅婷', phone: '0944444444', party: 3 }
-      ] : [];
-      tableState.qLarge = [
+      ] : []);
+      tableState.qLarge = createHeadQueue([
         { id: includeMedium ? 5 : 3, name: '海大聚餐團', phone: '0966666666', party: 6 }
-      ];
+      ]);
       tableState.nextId = includeMedium ? 6 : 4;
       tableState.lastServed = null;
       tableState.logs = [
@@ -1346,7 +1443,8 @@
       ];
     }
 
-    function renderTableQueue(list, containerId, countId) {
+    function renderTableQueue(queueObj, containerId, countId) {
+      const list = queueObj.toArray();
       $(countId).textContent = `${list.length} 組`;
       if (list.length === 0) {
         $(containerId).innerHTML = '<div class="empty">目前無人候位</div>';
@@ -1385,12 +1483,17 @@
     $('#table-join-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = $('#table-name').value.trim();
-      const phone = $('#table-phone').value.trim();
+      const phoneCheck = validatePhone($('#table-phone').value);
       const partyRaw = $('#table-party').value.trim();
-      if (!name || !phone) {
+      if (!name) {
         showFeedback('#table-join-feedback', '姓名與電話皆不可為空白！', 'error');
         return;
       }
+      if (!phoneCheck.ok) {
+        showFeedback('#table-join-feedback', phoneCheck.message, 'error');
+        return;
+      }
+      const phone = phoneCheck.value;
       if (!/^\d+$/.test(partyRaw) || Number.parseInt(partyRaw, 10) <= 0) {
         showFeedback('#table-join-feedback', '用餐人數請輸入大於 0 的整數！', 'error');
         return;
@@ -1413,8 +1516,8 @@
         label = '5 人以上隊伍';
       }
 
-      const ahead = targetQueue.length;
-      targetQueue.push(customer);
+      const ahead = targetQueue.size();
+      targetQueue.enqueue(customer);
       const msg = `您是 ${id} 號（${party} 人），分派至【${label}】，該隊前面還有 ${ahead} 組。`;
       addTableLog(`[登記分流] ${name} → ${msg}`);
       showFeedback('#table-join-feedback', msg, 'success');
@@ -1437,8 +1540,8 @@
     });
 
     $('#btn-free-2').addEventListener('click', () => {
-      if (tableState.qSmall.length > 0) {
-        const c = tableState.qSmall.shift();
+      if (tableState.qSmall.size() > 0) {
+        const c = tableState.qSmall.dequeue();
         tableState.lastServed = { customer: c, tableLabel: '2 人桌', fromQueue: '1～2 人隊伍' };
         const msg = `[2 人桌] 請 1～2 人隊伍第一位 ${c.id} 號（${c.name}，${c.party} 人）入座。`;
         addTableLog(msg);
@@ -1452,14 +1555,14 @@
     });
 
     $('#btn-free-4').addEventListener('click', () => {
-      if (tableState.qMedium.length > 0) {
-        const c = tableState.qMedium.shift();
+      if (tableState.qMedium.size() > 0) {
+        const c = tableState.qMedium.dequeue();
         tableState.lastServed = { customer: c, tableLabel: '4 人桌', fromQueue: '3～4 人隊伍' };
         const msg = `[4 人桌] 優先叫「3～4 人隊伍」第一位：${c.id} 號（${c.name}，${c.party} 人）入座。`;
         addTableLog(msg);
         showFeedback('#table-counter-feedback', msg, 'success');
-      } else if (tableState.qSmall.length > 0) {
-        const c = tableState.qSmall.shift();
+      } else if (tableState.qSmall.size() > 0) {
+        const c = tableState.qSmall.dequeue();
         tableState.lastServed = { customer: c, tableLabel: '4 人桌（補位）', fromQueue: '1～2 人隊伍' };
         const msg = `[4 人桌補位] 因「3～4 人隊伍」為空，改叫「1～2 人隊伍」第一位 ${c.id} 號（${c.name}，${c.party} 人）入座（5 人以上坐不下故不叫）。`;
         addTableLog(msg);
@@ -1473,20 +1576,20 @@
     });
 
     $('#btn-free-6').addEventListener('click', () => {
-      if (tableState.qLarge.length > 0) {
-        const c = tableState.qLarge.shift();
+      if (tableState.qLarge.size() > 0) {
+        const c = tableState.qLarge.dequeue();
         tableState.lastServed = { customer: c, tableLabel: '6 人以上大桌', fromQueue: '5 人以上隊伍' };
         const msg = `[大桌] 優先叫「5 人以上隊伍」第一位：${c.id} 號（${c.name}，${c.party} 人）入座。`;
         addTableLog(msg);
         showFeedback('#table-counter-feedback', msg, 'success');
-      } else if (tableState.qMedium.length > 0) {
-        const c = tableState.qMedium.shift();
+      } else if (tableState.qMedium.size() > 0) {
+        const c = tableState.qMedium.dequeue();
         tableState.lastServed = { customer: c, tableLabel: '6 人以上大桌（補位）', fromQueue: '3～4 人隊伍' };
         const msg = `[大桌補位] 5 人以上隊伍為空，改叫「3～4 人隊伍」第一位 ${c.id} 號（${c.name}，${c.party} 人）入座。`;
         addTableLog(msg);
         showFeedback('#table-counter-feedback', msg, 'info');
-      } else if (tableState.qSmall.length > 0) {
-        const c = tableState.qSmall.shift();
+      } else if (tableState.qSmall.size() > 0) {
+        const c = tableState.qSmall.dequeue();
         tableState.lastServed = { customer: c, tableLabel: '6 人以上大桌（補位）', fromQueue: '1～2 人隊伍' };
         const msg = `[大桌補位] 5 人與 3～4 人隊伍皆為空，改叫「1～2 人隊伍」第一位 ${c.id} 號（${c.name}，${c.party} 人）入座。`;
         addTableLog(msg);
@@ -1500,9 +1603,9 @@
     });
 
     $('#btn-table-reset').addEventListener('click', () => {
-      tableState.qSmall = [];
-      tableState.qMedium = [];
-      tableState.qLarge = [];
+      tableState.qSmall.clear();
+      tableState.qMedium.clear();
+      tableState.qLarge.clear();
       tableState.nextId = 1;
       tableState.lastServed = null;
       tableState.logs = ['三條分桌隊伍已清空。'];
